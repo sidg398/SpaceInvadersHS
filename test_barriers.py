@@ -49,3 +49,38 @@ def test_empty_bullet_list_is_safe():
     barriers = create_barriers(800, 500)
     handle_barrier_collisions(barriers, [])
     assert len(barriers) == BARRIER_COUNT
+
+
+def test_xy_list_bullet_from_below():
+    """Team format: bullet is an [x, y] centre point (player bullet, rising)."""
+    barrier = Barrier(100, 100)
+    before = len(barrier.blocks)
+    bullets = [[104, 138]]
+    handle_barrier_collisions([barrier], bullets, radius=4)
+    assert len(barrier.blocks) == before - 1
+    assert bullets == []
+
+
+def test_xy_list_bullet_from_above():
+    """Team format: invader bullet falling onto the top row."""
+    barrier = Barrier(100, 100)
+    before = len(barrier.blocks)
+    bullets = [[104, 98]]
+    handle_barrier_collisions([barrier], bullets, radius=4)
+    assert len(barrier.blocks) == before - 1
+    assert bullets == []
+
+
+def test_xy_list_bullet_miss_is_untouched():
+    barrier = Barrier(100, 100)
+    bullets = [[500, 500]]
+    handle_barrier_collisions([barrier], bullets, radius=4)
+    assert len(bullets) == 1
+
+
+def test_in_place_mutation_keeps_other_references_valid():
+    barriers = create_barriers(800, 440)
+    bullets = [[barriers[0].blocks[0].x + 1, barriers[0].blocks[0].y + 1]]
+    alias = bullets
+    handle_barrier_collisions(barriers, bullets)
+    assert alias == []
