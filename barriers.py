@@ -48,19 +48,28 @@ def create_barriers(screen_width, y, count=BARRIER_COUNT):
     return [Barrier(gap + i * (barrier_width + gap), y) for i in range(count)]
 
 
-def _bullet_rect(bullet):
-    return bullet if isinstance(bullet, pygame.Rect) else bullet.rect
+def _bullet_rect(bullet, radius):
+    """Turn a bullet into a Rect. Supports pygame.Rect, objects with a
+    .rect attribute, and the team's [x, y] centre-point lists (the bullet
+    is a circle of `radius`, so use its bounding square)."""
+    if isinstance(bullet, pygame.Rect):
+        return bullet
+    if hasattr(bullet, "rect"):
+        return bullet.rect
+    x, y = bullet[0], bullet[1]
+    return pygame.Rect(x - radius, y - radius, radius * 2, radius * 2)
 
 
-def handle_barrier_collisions(barriers, bullets):
+def handle_barrier_collisions(barriers, bullets, radius=4):
     """Check every bullet (player AND invader) against every barrier.
 
     Removes the bullet and damages the barrier on a hit, and removes
     barriers that are fully destroyed. Mutates the lists in place so other
     code holding a reference to them still sees the changes.
+    `radius` is the bullet radius for [x, y] style bullets.
     """
     for bullet in bullets[:]:  # iterate a copy so we can remove safely
-        rect = _bullet_rect(bullet)
+        rect = _bullet_rect(bullet, radius)
         for barrier in barriers:
             if barrier.hit_by(rect):
                 bullets.remove(bullet)
