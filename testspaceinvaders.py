@@ -1,6 +1,7 @@
 import pygame
 import random
 import math
+from barriers import create_barriers, handle_barrier_collisions
 # Space Invaders Test Environment Sid Ghosh
 # Features to include : Levels, Powerups, Music(?), Colour changes, Harder bosses/ Faster gameplay, Highscore tracker, Combo meter, and also fix issues with going out of frame
 pygame.init()
@@ -59,6 +60,7 @@ def build_enemies():
             grid.append([100 + col * 70, 50 + row * 45])
     return grid
 enemies = build_enemies()
+barriers = create_barriers(WIDTH, 450)   # 4 barriers, top edge at y=450
 
 
 # --- NEW
@@ -81,6 +83,7 @@ def reset_game():
     enemies = build_enemies()
     enemy_direction = 1
     bullets.clear()
+    barriers[:] = create_barriers(WIDTH, 450)
     respawn_player()
 
 # --- Game loop ---
@@ -135,6 +138,10 @@ while running:
         for eb in enemy_bullets:
             eb[1] += enemy_bullet_speed
         enemy_bullets = [eb for eb in enemy_bullets if eb[1] < HEIGHT]
+        # Barriers: player bullets AND invader bullets damage them
+        handle_barrier_collisions(barriers, bullets, bullet_radius)
+        handle_barrier_collisions(barriers, enemy_bullets, enemy_bullet_radius)
+
 
     # Bullet / enemy collision: both disappear on a hit --- NEW
     for bullet in bullets[:]:               # [:] loops over a copy so we can remove safely
@@ -169,6 +176,8 @@ while running:
         pygame.draw.circle(screen, (255, 255, 255), (bullet[0], bullet[1]), bullet_radius)
     for eb in enemy_bullets:  # NEW - invader bullets are orange
         pygame.draw.circle(screen, (255, 200, 0), (eb[0], eb[1]), enemy_bullet_radius)
+    for barrier in barriers:
+        barrier.draw(screen)
     for enemy in enemies:  # NEW - enemy draw red rectangles
         pygame.draw.rect(screen, (255, 0, 0), (enemy[0], enemy[1], enemy_width, enemy_height))
 
