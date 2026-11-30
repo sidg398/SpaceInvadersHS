@@ -107,29 +107,28 @@ while running:
         if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
             player_x += player_speed
 
-    # Shoot with spacebar or W key
-    now = pygame.time.get_ticks()
-    if (keys[pygame.K_SPACE] or keys[pygame.K_w]) and now - last_shot > shoot_cooldown:
-        bullets.append([player_x, player_y - player_radius])
-        last_shot = now
-
-    # Keep the player on screen
-    player_x = max(player_radius, min(WIDTH - player_radius, player_x))
-
-    # Move bullets up, remove ones that leave the screen
-    for bullet in bullets:
-        bullet[1] -= bullet_speed
-    bullets = [b for b in bullets if b[1] > 0]
-
-    # Move enemies sideways, drop down and reverse at the screen edge --- NEW
-    for enemy in enemies:
-        enemy[0] += enemy_speed * enemy_direction
-    if any(e[0] <= 0 or e[0] + enemy_width >= WIDTH for e in enemies):
-        enemy_direction *= -1
+        # Shoot with spacebar or W key
+        if (keys[pygame.K_SPACE] or keys[pygame.K_w]) and now - last_shot > shoot_cooldown:
+            bullets.append([player_x, player_y - player_radius])
+            last_shot = now
+    
+        # Keep the player on screen
+        player_x = max(player_radius, min(WIDTH - player_radius, player_x))
+    
+        # Move bullets up, remove ones that leave the screen
+        for bullet in bullets:
+            bullet[1] -= bullet_speed
+        bullets = [b for b in bullets if b[1] > 0]
+    
+        # Move enemies sideways, drop down and reverse at the screen edge --- NEW
         for enemy in enemies:
-            enemy[1] += enemy_drop
+            enemy[0] += enemy_speed * enemy_direction
+        if any(e[0] <= 0 or e[0] + enemy_width >= WIDTH for e in enemies):
+            enemy_direction *= -1
+            for enemy in enemies:
+                enemy[1] += enemy_drop
             
-    # --- Invader firing (PLACEHOLDER - Catherine's random firing replaces this) --- NEW
+        # --- Invader firing (PLACEHOLDER - Catherine's random firing replaces this) --- NEW
         if enemies and now - last_enemy_shot > enemy_shoot_delay:
             shooter = random.choice(enemies)
             enemy_bullets.append([shooter[0] + enemy_width // 2, shooter[1] + enemy_height])
@@ -144,15 +143,16 @@ while running:
         handle_barrier_collisions(barriers, enemy_bullets, enemy_bullet_radius)
 
 
-    # Bullet / enemy collision: both disappear on a hit --- NEW
-    for bullet in bullets[:]:               # [:] loops over a copy so we can remove safely
-        for enemy in enemies[:]:
-            enemy_rect = pygame.Rect(enemy[0], enemy[1], enemy_width, enemy_height)
-            if enemy_rect.collidepoint(bullet[0], bullet[1]):
-                bullets.remove(bullet)
-                enemies.remove(enemy)
-                break                       # this bullet is used up, move to the next one
-    # Invader bullet / player collision --- NEW
+        # Bullet / enemy collision: both disappear on a hit --- NEW
+        for bullet in bullets[:]:               # [:] loops over a copy so we can remove safely
+            for enemy in enemies[:]:
+                enemy_rect = pygame.Rect(enemy[0], enemy[1], enemy_width, enemy_height)
+                if enemy_rect.collidepoint(bullet[0], bullet[1]):
+                    bullets.remove(bullet)
+                    enemies.remove(enemy)
+                    score +=10
+                    break                       # this bullet is used up, move to the next one
+        # Invader bullet / player collision --- NEW
         # Ignored while the player is invulnerable after a respawn
         if now >= invulnerable_until:
             for eb in enemy_bullets[:]:
