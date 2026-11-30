@@ -23,6 +23,7 @@ player_speed = 6
 
 # --- Lives, score and respawn --- NEW
 START_LIVES = 3
+game_over = False
 lives = START_LIVES
 score = 0
 invulnerable_until = 0          # time (ms) until which the player can't be hit
