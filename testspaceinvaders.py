@@ -257,9 +257,64 @@ while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        # Restart after game over --- NEW
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_r and game_over:
-            reset_game()
+        if event.type == pygame.KEYDOWN:
+            # Main menu: choose Levels or Endless Mode
+            if state == "menu":
+                if event.key in (pygame.K_UP, pygame.K_w):
+                    menu_choice = (menu_choice - 1) % len(MENU_OPTIONS)
+                elif event.key in (pygame.K_DOWN, pygame.K_s):
+                    menu_choice = (menu_choice + 1) % len(MENU_OPTIONS)
+                elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+                    if menu_choice == 0:
+                        open_level_select(levels_unlocked - 1)      # --- NEW (Levels now opens the level select)
+                    else:
+                        start_game("endless")
+                elif event.key == pygame.K_1:
+                    open_level_select(levels_unlocked - 1)          # --- NEW
+                elif event.key == pygame.K_2:
+                    start_game("endless")
+            # --- NEW: level select, pick an unlocked level
+            elif state == "level_select":
+                if event.key in (pygame.K_LEFT, pygame.K_a):
+                    select_index = max(0, select_index - 1)
+                elif event.key in (pygame.K_RIGHT, pygame.K_d):
+                    select_index = min(NUM_LEVELS - 1, select_index + 1)
+                elif event.key in (pygame.K_UP, pygame.K_w):
+                    if select_index - 3 >= 0:
+                        select_index -= 3
+                elif event.key in (pygame.K_DOWN, pygame.K_s):
+                    if select_index + 3 < NUM_LEVELS:
+                        select_index += 3
+                elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+                    if select_index + 1 <= levels_unlocked:         # locked levels can't be started
+                        start_game("levels", select_index + 1)
+                elif event.key == pygame.K_ESCAPE:
+                    state = "menu"
+            # Escape during a game goes back (--- NEW: to the level select when playing Levels mode)
+            elif state == "playing":
+                if event.key == pygame.K_ESCAPE:
+                    if mode == "levels":
+                        open_level_select(level - 1)
+                    else:
+                        state = "menu"
+            # --- NEW: level complete screen, ENTER for the next level (ENTER only, so a stray tap of SPACE can't skip it)
+            elif state == "level_complete":
+                if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                    next_level()
+                elif event.key == pygame.K_ESCAPE:
+                    open_level_select(level - 1)
+            # Game over: R restarts (--- NEW: retries the same level in Levels mode), M goes to the menu
+            elif state == "game_over":
+                if event.key == pygame.K_r:
+                    start_game(mode, level if mode == "levels" else 1)
+                elif event.key == pygame.K_m:
+                    state = "menu"
+            # Beat the boss: E carries on in endless mode, M goes to the menu
+            elif state == "victory":
+                if event.key == pygame.K_e:
+                    continue_endless()
+                elif event.key == pygame.K_m:
+                    state = "menu"
     now = pygame.time.get_ticks()
 
     if not game_over:  # --- NEW (everything below freezes when the game is over)
