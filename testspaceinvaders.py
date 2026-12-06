@@ -2,7 +2,7 @@ import pygame
 import random
 import math
 from barriers import create_barriers, handle_barrier_collisions
-# Space Invaders Test Environment Sid Ghosh
+# Space Invaders Project  
 # Features to include : Levels, Powerups, Music(?), Colour changes, Harder bosses/ Faster gameplay, Highscore tracker, Combo meter, and also fix issues with going out of frame
 pygame.init()
 
