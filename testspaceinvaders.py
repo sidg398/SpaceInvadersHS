@@ -13,6 +13,8 @@ pygame.display.set_caption("Space Invaders - test environment SG")
 clock = pygame.time.Clock() #clock object keeping track of time
 font = pygame.font.SysFont(None, 32)
 big_font = pygame.font.SysFont(None, 72)
+menu_font = pygame.font.SysFont(None, 56)       # menu options
+title_font = pygame.font.SysFont(None, 100)     # menu title
 # --- Player (just a dot for now) ---
 PLAYER_START_X = WIDTH // 2
 PLAYER_START_Y = HEIGHT - 50
