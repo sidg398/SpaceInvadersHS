@@ -423,31 +423,77 @@ while running:
     # Draw
     screen.fill((0, 0, 0))
 
-    # Player blinks while invulnerable --- NEW
-    blink_on = (now // 100) % 2 == 0
-    if now >= invulnerable_until or blink_on:
-        if not game_over:
+    if state == "menu":
+        draw_menu()
+    elif state == "level_select":                   # --- NEW
+        draw_level_select()
+    else:
+        # Player blinks while invulnerable
+        blink_on = (now // 100) % 2 == 0
+        if state != "game_over" and (now >= invulnerable_until or blink_on):
             pygame.draw.circle(screen, (0, 255, 0), (player_x, player_y), player_radius)  # creates the circle that shoots
-    for bullet in bullets:
-        pygame.draw.circle(screen, (255, 255, 255), (bullet[0], bullet[1]), bullet_radius)
-    for eb in enemy_bullets:  # NEW - invader bullets are orange
-        pygame.draw.circle(screen, (255, 200, 0), (eb[0], eb[1]), enemy_bullet_radius)
-    for barrier in barriers:
-        barrier.draw(screen)
-    for enemy in enemies:  # NEW - enemy draw red rectangles
-        pygame.draw.rect(screen, (255, 0, 0), (enemy[0], enemy[1], enemy_width, enemy_height))
+        for bullet in bullets:
+            pygame.draw.circle(screen, (255, 255, 255), (bullet[0], bullet[1]), bullet_radius)
+        for eb in enemy_bullets:  # invader bullets are orange
+            pygame.draw.circle(screen, (255, 200, 0), (eb[0], eb[1]), enemy_bullet_radius)
+        for barrier in barriers:
+            barrier.draw(screen)
+        for enemy in enemies:  # enemy draw red rectangles
+            pygame.draw.rect(screen, (255, 0, 0), (enemy[0], enemy[1], enemy_width, enemy_height))
 
-    # HUD: lives and score --- NEW
-    screen.blit(font.render(f"Score: {score}", True, (255, 255, 255)), (10, 10))
-    lives_text = font.render(f"Lives: {max(lives, 0)}", True, (255, 255, 255))
-    screen.blit(lives_text, (WIDTH - lives_text.get_width() - 10, 10))
+        # --- NEW: boss (purple, turns orange when angry) with white eyes and a health bar
+        if boss is not None:
+            body_colour = (255, 100, 0) if boss_is_angry() else (160, 32, 240)
+            pygame.draw.rect(screen, body_colour, (boss["x"], BOSS_Y, BOSS_WIDTH, BOSS_HEIGHT))
+            pygame.draw.rect(screen, (255, 255, 255), (boss["x"] + 40, BOSS_Y + 15, 20, 15))
+            pygame.draw.rect(screen, (255, 255, 255), (boss["x"] + BOSS_WIDTH - 60, BOSS_Y + 15, 20, 15))
+            bar_w, bar_x, bar_y = 400, (WIDTH - 400) // 2, 45
+            pygame.draw.rect(screen, (80, 0, 0), (bar_x, bar_y, bar_w, 12))
+            pygame.draw.rect(screen, (255, 0, 0), (bar_x, bar_y, int(bar_w * max(boss["hp"], 0) / BOSS_MAX_HP), 12))
+            pygame.draw.rect(screen, (255, 255, 255), (bar_x, bar_y, bar_w, 12), 1)
 
-    # Game over screen --- NEW
-    if game_over:
-        over = big_font.render("GAME OVER", True, (255, 0, 0))
-        screen.blit(over, (WIDTH // 2 - over.get_width() // 2, HEIGHT // 2 - 60))
-        info = font.render(f"Final score: {score}  -  press R to restart", True, (255, 255, 255))
-        screen.blit(info, (WIDTH // 2 - info.get_width() // 2, HEIGHT // 2 + 10))
+        # HUD: lives and score (plus the level in the middle)
+        screen.blit(font.render(f"Score: {score}", True, (255, 255, 255)), (10, 10))
+        if mode == "endless":
+            level_label = f"Endless - Wave {level}"
+        elif level == BOSS_LEVEL:                                                       # --- NEW
+            level_label = f"Level {level} - BOSS"
+        else:
+            level_label = f"Level {level}"
+        draw_centered(font.render(level_label, True, (255, 255, 255)), 10)
+        lives_text = font.render(f"Lives: {max(lives, 0)}", True, (255, 255, 255))
+        screen.blit(lives_text, (WIDTH - lives_text.get_width() - 10, 10))
+
+        # "LEVEL n" banner at the start of each level (--- NEW: "BOSS FIGHT" in red for the boss)
+        if state == "playing" and now < banner_until:
+            if mode == "levels" and level == BOSS_LEVEL:
+                banner, banner_colour = "BOSS FIGHT", (255, 0, 0)
+            else:
+                banner = f"LEVEL {level}" if mode == "levels" else f"WAVE {level}"
+                banner_colour = (255, 255, 0)
+            draw_centered(big_font.render(banner, True, banner_colour), HEIGHT // 2 - 40)
+
+        # --- NEW: level complete screen
+        if state == "level_complete":
+            draw_centered(big_font.render("LEVEL COMPLETE!", True, (0, 255, 0)), HEIGHT // 2 - 110)
+            draw_centered(font.render(f"Score: {score}   -   Lives: {lives}", True, (255, 255, 255)), HEIGHT // 2 - 40)
+            if just_unlocked:
+                unlock_text = "Boss level unlocked!" if level + 1 == BOSS_LEVEL else f"Level {level + 1} unlocked!"
+                draw_centered(font.render(unlock_text, True, (255, 255, 0)), HEIGHT // 2 - 5)
+            next_text = "ENTER - face the BOSS" if level + 1 == BOSS_LEVEL else f"ENTER - start level {level + 1}"
+            draw_centered(font.render(f"{next_text}   -   ESC - level select", True, (255, 255, 255)), HEIGHT // 2 + 40)
+
+        # Game over screen
+        if state == "game_over":
+            draw_centered(big_font.render("GAME OVER", True, (255, 0, 0)), HEIGHT // 2 - 60)
+            draw_centered(font.render(f"Final score: {score}  -  R to retry  -  M for menu", True, (255, 255, 255)), HEIGHT // 2 + 10)     # --- NEW (R now says retry)
+
+        # Victory screen (beat the boss in Levels mode)
+        if state == "victory":
+            draw_centered(big_font.render("YOU WIN!", True, (0, 255, 0)), HEIGHT // 2 - 90)
+            draw_centered(font.render("You defeated the boss!", True, (255, 255, 0)), HEIGHT // 2 - 30)             # --- NEW
+            draw_centered(font.render(f"Final score: {score}", True, (255, 255, 255)), HEIGHT // 2 + 5)
+            draw_centered(font.render("E - keep going in Endless Mode   -   M - main menu", True, (255, 255, 255)), HEIGHT // 2 + 45)
 
     pygame.display.flip()
 
