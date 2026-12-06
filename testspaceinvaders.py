@@ -317,7 +317,8 @@ while running:
                     state = "menu"
     now = pygame.time.get_ticks()
 
-    if not game_over:  # --- NEW (everything below freezes when the game is over)
+    # Everything below freezes on the menus, the end screens and while the level banner shows
+    if state == "playing" and now >= banner_until:
         # Input (hold left/right arrows or A/D)
         keys = pygame.key.get_pressed()
         if keys[pygame.K_LEFT] or keys[pygame.K_a]:
@@ -329,30 +330,43 @@ while running:
         if (keys[pygame.K_SPACE] or keys[pygame.K_w]) and now - last_shot > shoot_cooldown:
             bullets.append([player_x, player_y - player_radius])
             last_shot = now
-    
+
         # Keep the player on screen
         player_x = max(player_radius, min(WIDTH - player_radius, player_x))
-    
+
         # Move bullets up, remove ones that leave the screen
         for bullet in bullets:
             bullet[1] -= bullet_speed
         bullets = [b for b in bullets if b[1] > 0]
-    
-        # Move enemies sideways, drop down and reverse at the screen edge --- NEW
+
+        # Move enemies sideways, drop down and reverse at the screen edge
         for enemy in enemies:
             enemy[0] += enemy_speed * enemy_direction
         if any(e[0] <= 0 or e[0] + enemy_width >= WIDTH for e in enemies):
             enemy_direction *= -1
             for enemy in enemies:
                 enemy[1] += enemy_drop
-            
-        # --- Invader firing (PLACEHOLDER - Catherine's random firing replaces this) --- NEW
+
+        # --- NEW: boss moves side to side (no dropping) and fires a row of bullets
+        if boss is not None:
+            angry = boss_is_angry()
+            boss["x"] += (BOSS_ANGRY_SPEED if angry else BOSS_SPEED) * boss["dir"]
+            if boss["x"] <= 0 or boss["x"] + BOSS_WIDTH >= WIDTH:
+                boss["dir"] *= -1
+                boss["x"] = max(0, min(WIDTH - BOSS_WIDTH, boss["x"]))      # keep it fully on screen
+            if now - last_enemy_shot > (BOSS_ANGRY_SHOT_DELAY if angry else BOSS_SHOT_DELAY):
+                offsets = (-60, -20, 20, 60) if angry else (-40, 0, 40)     # bullets are 40 px apart so the player can squeeze between
+                for offset in offsets:
+                    enemy_bullets.append([boss["x"] + BOSS_WIDTH // 2 + offset, BOSS_Y + BOSS_HEIGHT])
+                last_enemy_shot = now
+
+        # --- Invader firing (PLACEHOLDER - Catherine's random firing replaces this)
         if enemies and now - last_enemy_shot > enemy_shoot_delay:
             shooter = random.choice(enemies)
             enemy_bullets.append([shooter[0] + enemy_width // 2, shooter[1] + enemy_height])
             last_enemy_shot = now
 
-        # Move invader bullets down, remove ones that leave the screen --- NEW
+        # Move invader bullets down, remove ones that leave the screen
         for eb in enemy_bullets:
             eb[1] += enemy_bullet_speed
         enemy_bullets = [eb for eb in enemy_bullets if eb[1] < HEIGHT]
@@ -360,8 +374,7 @@ while running:
         handle_barrier_collisions(barriers, bullets, bullet_radius)
         handle_barrier_collisions(barriers, enemy_bullets, enemy_bullet_radius)
 
-
-        # Bullet / enemy collision: both disappear on a hit --- NEW
+        # Bullet / enemy collision: both disappear on a hit
         for bullet in bullets[:]:               # [:] loops over a copy so we can remove safely
             for enemy in enemies[:]:
                 enemy_rect = pygame.Rect(enemy[0], enemy[1], enemy_width, enemy_height)
@@ -370,7 +383,20 @@ while running:
                     enemies.remove(enemy)
                     score +=10
                     break                       # this bullet is used up, move to the next one
-        # Invader bullet / player collision --- NEW
+
+        # --- NEW: bullet / boss collision, each hit takes 1 HP off and the bullet disappears
+        if boss is not None:
+            boss_rect = pygame.Rect(boss["x"], BOSS_Y, BOSS_WIDTH, BOSS_HEIGHT)
+            for bullet in bullets[:]:
+                if boss_rect.collidepoint(bullet[0], bullet[1]):
+                    bullets.remove(bullet)
+                    boss["hp"] -= 1
+                    score += 10
+            if boss["hp"] <= 0:
+                score += 200                    # bonus for killing the boss
+                boss = None
+
+        # Invader bullet / player collision
         # Ignored while the player is invulnerable after a respawn
         if now >= invulnerable_until:
             for eb in enemy_bullets[:]:
@@ -379,10 +405,21 @@ while running:
                     enemy_bullets.remove(eb)
                     lives -= 1                  # reduce lives by 1
                     if lives <= 0:
-                        game_over = True        # game over when lives reach 0
+                        state = "game_over"     # game over when lives reach 0
                     else:
                         respawn_player()        # back to start + brief invulnerability
                     break
+
+        # All enemies dead (and no boss left): --- NEW: Levels mode shows the level complete screen and unlocks the next level
+        if state == "playing" and not enemies and boss is None:
+            if mode == "endless":
+                level += 1
+                start_level(level)
+            else:
+                completed_levels.add(level)
+                just_unlocked = level + 1 > levels_unlocked and level < NUM_LEVELS
+                levels_unlocked = max(levels_unlocked, min(level + 1, NUM_LEVELS))
+                state = "victory" if level == NUM_LEVELS else "level_complete"
     # Draw
     screen.fill((0, 0, 0))
 
