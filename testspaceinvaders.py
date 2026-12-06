@@ -23,13 +23,53 @@ player_y = HEIGHT - 50
 player_radius = 10
 player_speed = 6
 
-# --- Lives, score and respawn --- NEW
+# --- Lives, score and respawn
 START_LIVES = 3
 game_over = False
 lives = START_LIVES
 score = 0
 invulnerable_until = 0          # time (ms) until which the player can't be hit
 INVULNERABLE_TIME = 2000        # ms of invulnerability after respawn
+
+# --- Game state, main menu and levels
+state = "menu"                  # --- NEW: "menu", "level_select", "playing", "level_complete", "game_over" or "victory"
+mode = "levels"                 # "levels" or "endless"
+level = 1                       # current level (or wave number in endless mode)
+menu_choice = 0                 # 0 = Levels, 1 = Endless Mode
+MENU_OPTIONS = ["Levels", "Endless Mode"]
+BANNER_TIME = 1500              # ms the "LEVEL n" banner shows (game is frozen meanwhile)
+banner_until = 0
+
+# --- NEW: level select screen (levels unlock as you complete them)
+NUM_LEVELS = 6                  # levels 1-5 are normal, level 6 is the boss
+BOSS_LEVEL = 6
+levels_unlocked = 1             # highest level the player can pick (starts again at 1 each time the game is run)
+completed_levels = set()        # the levels that have been beaten
+select_index = 0                # box highlighted on the level select screen (0 = level 1)
+just_unlocked = False           # True when finishing a level has just unlocked the next one
+
+# Settings for levels 1-5: enemy grid size, sideways speed, ms between invader shots
+LEVELS = [
+    {"rows": 3, "cols": 6, "speed": 1.5, "shot_delay": 1000},
+    {"rows": 4, "cols": 7, "speed": 2,   "shot_delay": 850},
+    {"rows": 4, "cols": 8, "speed": 2.5, "shot_delay": 700},
+    {"rows": 5, "cols": 8, "speed": 3,   "shot_delay": 550},
+    {"rows": 5, "cols": 8, "speed": 3.5, "shot_delay": 450},
+]
+# Endless mode: past level 5 each wave is a bit faster, up to these limits
+MAX_ENEMY_SPEED = 4.5
+MIN_SHOT_DELAY = 250
+
+# --- NEW: boss (level 6 in Levels mode)
+BOSS_WIDTH = 160
+BOSS_HEIGHT = 60
+BOSS_Y = 75
+BOSS_MAX_HP = 30                # number of player hits needed to kill it
+BOSS_SPEED = 3                  # sideways speed
+BOSS_ANGRY_SPEED = 5            # sideways speed once it is down to half health
+BOSS_SHOT_DELAY = 900           # ms between volleys
+BOSS_ANGRY_SHOT_DELAY = 600     # ms between volleys once it is down to half health
+boss = None                     # None when there is no boss, otherwise {"x": ..., "hp": ..., "dir": ...}
 
 # --- Bullets ---
 bullets = []            # each bullet is a [x, y] pair
