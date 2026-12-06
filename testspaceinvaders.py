@@ -93,16 +93,20 @@ enemy_height = 25
 enemy_speed = 2         # sideways speed of the whole group
 enemy_direction = 1     # 1 = moving right, -1 = moving left
 enemy_drop = 20         # how far they drop when they hit the edge - fix?
+ENEMY_SPACING_X = 70
+ENEMY_SPACING_Y = 45
 
-# --- NEW (moved the enemy grid into a function so a restart can rebuild it)
-def build_enemies():
-    """Build a grid of enemies: 4 rows of 8"""
+# (moved the enemy grid into a function so a restart can rebuild it)
+# (takes rows and cols so each level can have its own grid, centred on screen)
+def build_enemies(rows, cols):
+    """Build a centred grid of enemies: `rows` rows of `cols`"""
+    grid_width = (cols - 1) * ENEMY_SPACING_X + enemy_width
+    start_x = (WIDTH - grid_width) // 2
     grid = []
-    for row in range(4):
-        for col in range(8):
-            grid.append([100 + col * 70, 50 + row * 45])
+    for row in range(rows):
+        for col in range(cols):
+            grid.append([start_x + col * ENEMY_SPACING_X, 50 + row * ENEMY_SPACING_Y])
     return grid
-enemies = build_enemies()
 barriers = create_barriers(WIDTH, 450)   # 4 barriers, top edge at y=450
 
 
