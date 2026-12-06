@@ -120,18 +120,135 @@ def respawn_player():
     invulnerable_until = pygame.time.get_ticks() + INVULNERABLE_TIME
 
 
+def get_level_settings(n):
+    """Settings for level n. Levels 1-5 come from the LEVELS table,
+    anything higher (endless mode) is worked out with a formula."""
+    if n <= len(LEVELS):
+        return LEVELS[n - 1]
+    extra = n - len(LEVELS)
+    last = LEVELS[-1]
+    return {
+        "rows": last["rows"],
+        "cols": last["cols"],
+        "speed": min(last["speed"] + 0.25 * extra, MAX_ENEMY_SPEED),
+        "shot_delay": max(last["shot_delay"] - 25 * extra, MIN_SHOT_DELAY),
+    }
+
+
 # --- NEW
-def reset_game():
-    """Start a fresh game (press R on the game over screen)."""
-    global lives, score, game_over, enemies, enemy_direction
-    lives = START_LIVES
-    score = 0
-    game_over = False
-    enemies = build_enemies()
+def boss_is_angry():
+    """The boss gets faster and fires more bullets once it is down to half health."""
+    return boss is not None and boss["hp"] <= BOSS_MAX_HP // 2
+
+
+def start_level(n):
+    """Set up level n: new enemies (or the boss), new speed, fresh barriers, banner."""
+    global enemies, enemy_speed, enemy_shoot_delay, enemy_direction
+    global last_enemy_shot, banner_until, boss
+    if mode == "levels" and n == BOSS_LEVEL:                                    # --- NEW (boss level)
+        enemies = []
+        boss = {"x": (WIDTH - BOSS_WIDTH) // 2, "hp": BOSS_MAX_HP, "dir": 1}
+    else:
+        boss = None                                                             # --- NEW
+        settings = get_level_settings(n)
+        enemies = build_enemies(settings["rows"], settings["cols"])
+        enemy_speed = settings["speed"]
+        enemy_shoot_delay = settings["shot_delay"]
     enemy_direction = 1
     bullets.clear()
     barriers[:] = create_barriers(WIDTH, 450)
     respawn_player()
+    banner_until = pygame.time.get_ticks() + BANNER_TIME
+    last_enemy_shot = banner_until      # invaders wait until the banner is gone
+
+
+def start_game(new_mode, first_level=1):                                        # --- NEW (first_level so the level select can start any unlocked level)
+    """Start a fresh run (from the menus, or R on the game over screen)."""
+    global mode, level, lives, score, state
+    mode = new_mode
+    level = first_level
+    lives = START_LIVES
+    score = 0
+    state = "playing"
+    start_level(level)
+
+
+# --- NEW
+def next_level():
+    """Level complete screen -> carry on to the next level, keeping score and lives."""
+    global level, state
+    level += 1
+    state = "playing"
+    start_level(level)
+
+
+# --- NEW
+def open_level_select(index):
+    global state, select_index
+    state = "level_select"
+    select_index = index
+
+
+def continue_endless():
+    """After beating the boss: carry on into endless mode, keeping score and lives."""
+    global mode, level, state
+    mode = "endless"
+    level += 1
+    state = "playing"
+    start_level(level)
+
+
+def draw_centered(text_surface, y):
+    screen.blit(text_surface, (WIDTH // 2 - text_surface.get_width() // 2, y))
+
+
+def draw_menu():
+    draw_centered(title_font.render("SPACE INVADERS", True, (0, 255, 0)), 100)
+    # a row of invaders under the title for decoration
+    for i in range(8):
+        pygame.draw.rect(screen, (255, 0, 0), (135 + i * ENEMY_SPACING_X, 210, enemy_width, enemy_height))
+    for i, label in enumerate(MENU_OPTIONS):
+        selected = (i == menu_choice)
+        colour = (255, 255, 0) if selected else (255, 255, 255)
+        text = f"> {label} <" if selected else label
+        draw_centered(menu_font.render(text, True, colour), 320 + i * 70)
+    draw_centered(font.render("UP / DOWN to choose  -  ENTER to start", True, (150, 150, 150)), HEIGHT - 60)
+
+
+# --- NEW
+def draw_level_select():
+    """3 x 2 grid of boxes. Locked levels are greyed out, beaten ones say COMPLETE."""
+    draw_centered(big_font.render("SELECT LEVEL", True, (0, 255, 0)), 60)
+    box_w, box_h, gap = 160, 120, 40
+    start_x = (WIDTH - (3 * box_w + 2 * gap)) // 2
+    start_y = 170
+    for i in range(NUM_LEVELS):
+        n = i + 1
+        box = pygame.Rect(start_x + (i % 3) * (box_w + gap), start_y + (i // 3) * (box_h + gap), box_w, box_h)
+        unlocked = n <= levels_unlocked
+        is_boss = (n == BOSS_LEVEL)
+        pygame.draw.rect(screen, (35, 35, 35) if unlocked else (15, 15, 15), box)
+        if i == select_index:
+            pygame.draw.rect(screen, (255, 255, 0), box, 4)       # yellow border = highlighted
+        elif unlocked:
+            pygame.draw.rect(screen, (255, 0, 0) if is_boss else (255, 255, 255), box, 2)
+        else:
+            pygame.draw.rect(screen, (70, 70, 70), box, 2)
+        if unlocked:
+            number = menu_font.render(str(n), True, (255, 0, 0) if is_boss else (255, 255, 255))
+            screen.blit(number, (box.centerx - number.get_width() // 2, box.y + 22))
+            if n in completed_levels:
+                status = font.render("COMPLETE", True, (0, 255, 0))
+            elif is_boss:
+                status = font.render("BOSS", True, (255, 0, 0))
+            else:
+                status = None
+            if status:
+                screen.blit(status, (box.centerx - status.get_width() // 2, box.y + 80))
+        else:
+            locked = font.render("LOCKED", True, (110, 110, 110))
+            screen.blit(locked, (box.centerx - locked.get_width() // 2, box.centery - locked.get_height() // 2))
+    draw_centered(font.render("ARROWS to choose  -  ENTER to play  -  ESC to go back", True, (150, 150, 150)), HEIGHT - 60)
 
 # --- Game loop ---
 running = True
