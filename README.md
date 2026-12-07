@@ -16,19 +16,8 @@ A Space Invaders game built with Pygame. The repository holds the playable test 
 | Requirement | Owner | Status |
 |---|---|---|
 | Full invaders array with three alien types, side-to-side movement, random firing, speed increasing as invaders are shot | Catherine |
-| **Continuous shooting, collision detection, lives and respawn** | Sid Ghosh | 
+| **Continuous shooting, collision detection, lives and respawn** | Sid | 
 | Four green barriers that diminish when shot by the invaders and the player | Hanzlah | 
-
-## Requirement 2: shooting, collisions, lives and respawn (Sid)
-
-**Continuous shooting.** Holding space or W fires white bullets upwards. Each bullet is an `[x, y]` pair stored in the `bullets` list, so any number can be on screen at once. A 250 millisecond cooldown, checked with `pygame.time.get_ticks()`, limits the rate to four shots a second. Bullets that leave the top of the screen are removed with a list comprehension.
-
-**Collision detection.** There are three checks:
-- *Player bullet against invader:* each invader is a `pygame.Rect`, and `collidepoint` tests whether the bullet is inside it. A hit removes both the bullet and the invader and adds 10 to the score. The loops run over copies (`bullets[:]`, `enemies[:]`) so items can be removed safely while looping.
-- *Player bullet against boss:* each hit takes 1 HP off the boss and adds 10 to the score. Killing the boss gives a 200 point bonus.
-- *Invader bullet against player:* the bullet and the player are both circles, so the distance between their centres is measured with `math.hypot`. If it is less than the two radii added together, it is a hit.
-
-**Lives and respawn.** The player starts with 3 lives. A hit removes one life, and at zero the game moves to the `game_over` state. Otherwise `respawn_player()` puts the defender back at the start position, clears the invaders' bullets and starts 2 seconds of invulnerability, during which the player blinks and can't be hit.
 
 ## Additional features
 
