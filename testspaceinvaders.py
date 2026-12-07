@@ -25,7 +25,6 @@ player_speed = 6
 
 # --- Lives, score and respawn
 START_LIVES = 3
-game_over = False
 lives = START_LIVES
 score = 0
 invulnerable_until = 0          # time (ms) until which the player can't be hit
@@ -486,11 +485,12 @@ while running:
             pygame.draw.circle(screen, (255, 255, 255), (bullet[0], bullet[1]), bullet_radius)
         for eb in enemy_bullets:  # invader bullets are orange
             pygame.draw.circle(screen, (255, 200, 0), (eb[0], eb[1]), enemy_bullet_radius)
-        for barrier in barriers:
+         for barrier in barriers:
             barrier.draw(screen)
-       invader_image = INVADER_SURFACES[invader_frame_index()]     # every invader uses the current frame
+        invader_image = INVADER_SURFACES[invader_frame_index()]     # every invader uses the current frame
         for enemy in enemies:
             screen.blit(invader_image, (int(enemy[0]), int(enemy[1])))
+
 
         # --- NEW: boss (purple, turns orange when angry) with white eyes and a health bar
         if boss is not None:
