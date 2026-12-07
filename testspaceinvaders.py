@@ -485,7 +485,7 @@ while running:
             pygame.draw.circle(screen, (255, 255, 255), (bullet[0], bullet[1]), bullet_radius)
         for eb in enemy_bullets:  # invader bullets are orange
             pygame.draw.circle(screen, (255, 200, 0), (eb[0], eb[1]), enemy_bullet_radius)
-         for barrier in barriers:
+        for barrier in barriers:
             barrier.draw(screen)
         invader_image = INVADER_SURFACES[invader_frame_index()]     # every invader uses the current frame
         for enemy in enemies:
