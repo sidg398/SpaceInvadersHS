@@ -238,6 +238,16 @@ def continue_endless():
     start_level(level)
 
 
+def draw_player(x, y):
+    """Draw the defender as a triangle pointing up. (x, y) is its centre."""
+    r = player_radius
+    pygame.draw.polygon(screen, (0, 255, 0), [(x, y - r), (x - r, y + r), (x + r, y + r)])
+
+
+def invader_frame_index():
+    """0 or 1: switches every INVADER_FRAME_MS, so all invaders animate together."""
+    return (pygame.time.get_ticks() // INVADER_FRAME_MS) % 2
+    
 def draw_centered(text_surface, y):
     screen.blit(text_surface, (WIDTH // 2 - text_surface.get_width() // 2, y))
 
@@ -246,7 +256,7 @@ def draw_menu():
     draw_centered(title_font.render("SPACE INVADERS", True, (0, 255, 0)), 100)
     # a row of invaders under the title for decoration
     for i in range(8):
-        pygame.draw.rect(screen, (255, 0, 0), (135 + i * ENEMY_SPACING_X, 210, enemy_width, enemy_height))
+        screen.blit(INVADER_SURFACES[invader_frame_index()], (135 + i * ENEMY_SPACING_X, 210))
     for i, label in enumerate(MENU_OPTIONS):
         selected = (i == menu_choice)
         colour = (255, 255, 0) if selected else (255, 255, 255)
