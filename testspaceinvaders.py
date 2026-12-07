@@ -481,15 +481,16 @@ while running:
         # Player blinks while invulnerable
         blink_on = (now // 100) % 2 == 0
         if state != "game_over" and (now >= invulnerable_until or blink_on):
-            pygame.draw.circle(screen, (0, 255, 0), (player_x, player_y), player_radius)  # creates the circle that shoots
+            draw_player(player_x, player_y)
         for bullet in bullets:
             pygame.draw.circle(screen, (255, 255, 255), (bullet[0], bullet[1]), bullet_radius)
         for eb in enemy_bullets:  # invader bullets are orange
             pygame.draw.circle(screen, (255, 200, 0), (eb[0], eb[1]), enemy_bullet_radius)
         for barrier in barriers:
             barrier.draw(screen)
-        for enemy in enemies:  # enemy draw red rectangles
-            pygame.draw.rect(screen, (255, 0, 0), (enemy[0], enemy[1], enemy_width, enemy_height))
+       invader_image = INVADER_SURFACES[invader_frame_index()]     # every invader uses the current frame
+        for enemy in enemies:
+            screen.blit(invader_image, (int(enemy[0]), int(enemy[1])))
 
         # --- NEW: boss (purple, turns orange when angry) with white eyes and a health bar
         if boss is not None:
