@@ -88,8 +88,48 @@ last_enemy_shot = 0
 # --- Mobs --- NEW
 # rectangular shape for now3
 enemies = []            # each enemy is an [x, y] pair (top-left corner)
-enemy_width = 40
-enemy_height = 25
+# Invader sprites: two animation frames of the classic "crab" invader (X = filled pixel)
+INVADER_PIXEL = 4                   # size of one sprite pixel on screen
+INVADER_COLOUR = (255, 0, 0)
+INVADER_FRAME_MS = 1000             # ms between animation frames (lower = faster legs)
+INVADER_FRAMES = [
+    [   # frame 1: legs in
+        "..X.....X..",
+        "...X...X...",
+        "..XXXXXXX..",
+        ".XX.XXX.XX.",
+        "XXXXXXXXXXX",
+        "X.XXXXXXX.X",
+        "X.X.....X.X",
+        "...XX.XX...",
+    ],
+    [   # frame 2: legs out
+        "..X.....X..",
+        "X..X...X..X",
+        "X.XXXXXXX.X",
+        "XXX.XXX.XXX",
+        "XXXXXXXXXXX",
+        ".XXXXXXXXX.",
+        "..X.....X..",
+        ".X.......X.",
+    ],
+]
+enemy_width = len(INVADER_FRAMES[0][0]) * INVADER_PIXEL     # 11 x 4 = 44
+enemy_height = len(INVADER_FRAMES[0]) * INVADER_PIXEL       # 8 x 4 = 32
+
+
+def make_invader_surface(sprite):
+    """Turn a sprite (list of strings) into a small image, built once at startup."""
+    surface = pygame.Surface((enemy_width, enemy_height), pygame.SRCALPHA)
+    for row_index, row in enumerate(sprite):
+        for col_index, cell in enumerate(row):
+            if cell == "X":
+                pygame.draw.rect(surface, INVADER_COLOUR,
+                                 (col_index * INVADER_PIXEL, row_index * INVADER_PIXEL, INVADER_PIXEL, INVADER_PIXEL))
+    return surface
+
+
+INVADER_SURFACES = [make_invader_surface(frame) for frame in INVADER_FRAMES]
 enemy_speed = 2         # sideways speed of the whole group
 enemy_direction = 1     # 1 = moving right, -1 = moving left
 enemy_drop = 20         # how far they drop when they hit the edge - fix?
